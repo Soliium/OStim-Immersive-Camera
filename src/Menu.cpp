@@ -178,6 +178,7 @@ namespace oic::Menu
             Slider(Config::Smoothing, *settings);
             Slider(Config::VerticalOffset, *settings);
             Slider(Config::MaxOffset, *settings);
+            Checkbox(Config::ScrollZoom, *settings);
 
             PPASection(*settings);
 

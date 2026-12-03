@@ -305,6 +305,20 @@ namespace oic::core
         return player;
     }
 
+    // New third-person zoom target after scrolling. Positive notches zoom out. Improved Camera shows first
+    // person while the target is within 0.03 of a_min, so the first notch out always clears that, and
+    // zooming back in close to it goes all the way to a_min.
+    [[nodiscard]] inline float ScrollZoom(float a_target, int a_notches, float a_increment, float a_min, float a_max)
+    {
+        constexpr float firstPersonMargin = 0.05f;
+        const float nearest = std::min(a_min + firstPersonMargin, a_max);
+        const float value = std::clamp(a_target + static_cast<float>(a_notches) * a_increment, a_min, a_max);
+        if (a_notches > 0) {
+            return std::max(value, nearest);
+        }
+        return value < nearest ? a_min : value;
+    }
+
     constexpr std::uint32_t UnboundKey = 0;
     constexpr std::uint32_t EscapeKey = 1;
     constexpr std::uint32_t MaxKeyboardKey = 255;

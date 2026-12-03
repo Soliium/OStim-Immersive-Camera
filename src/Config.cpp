@@ -115,6 +115,7 @@ namespace oic::Config
             settings.smoothing = ReadFloat(a_ini, Smoothing);
             settings.verticalOffset = ReadFloat(a_ini, VerticalOffset);
             settings.maxOffset = ReadFloat(a_ini, MaxOffset);
+            settings.scrollZoom = ReadBool(a_ini, ScrollZoom);
             settings.thrustEffect = ReadBool(a_ini, ThrustEffect);
             settings.thrustIntensity = ReadFloat(a_ini, ThrustIntensity);
             settings.maleNodes = ReadList(a_ini, MaleNodes);
@@ -153,6 +154,7 @@ namespace oic::Config
             writeFloat(Smoothing);
             writeFloat(VerticalOffset);
             writeFloat(MaxOffset);
+            writeBool(ScrollZoom);
             writeBool(ThrustEffect);
             writeFloat(ThrustIntensity);
             writeList(MaleNodes);
@@ -204,9 +206,10 @@ namespace oic::Config
             logger::warn("Config: toggle and cycle share key {}, so one press does both", settings->toggleKey);
         }
 
-        logger::info("Config: enabled={} lockOn={} toggleKey={} cycleKey={} smoothing={:.2f} vertical={:.0f} maxOffset={:.0f} notifications={} debug={}",
+        logger::info("Config: enabled={} lockOn={} toggleKey={} cycleKey={} smoothing={:.2f} vertical={:.0f} maxOffset={:.0f} notifications={} debug={} scrollZoom={}",
             settings->enabled, core::LockOnName(settings->lockOn), core::KeyName(settings->toggleKey), core::KeyName(settings->cycleKey),
-            settings->smoothing, settings->verticalOffset, settings->maxOffset, settings->notifications, settings->debugLogging);
+            settings->smoothing, settings->verticalOffset, settings->maxOffset, settings->notifications, settings->debugLogging,
+            settings->scrollZoom);
         logger::info("Config: PPA thrustEffect={} thrustIntensity={:.0f}%", settings->thrustEffect, settings->thrustIntensity);
         logger::info("Config: {} male nodes, {} female nodes", settings->maleNodes.size(), settings->femaleNodes.size());
 

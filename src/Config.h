@@ -19,6 +19,7 @@ namespace oic
         float smoothing{};
         float verticalOffset{};
         float maxOffset{};
+        bool scrollZoom{};
 
         bool thrustEffect{};
         float thrustIntensity{};  // percent
@@ -124,6 +125,10 @@ namespace oic
             "; Furthest tracking may move a third-person camera, in units (0-4096). 0 = no limit.",
             "The furthest tracking may move a third-person camera. Lower it if the camera clips through walls in small rooms. 0 = no limit. Default 1024.",
             &Settings::maxOffset, 1024.0f, 0.0f, 4096.0f, 16.0f, "%.0f", 1 };
+        inline constexpr BoolDef ScrollZoom{ "Camera", "bScrollZoom", "Scroll zoom",
+            "; Scroll out of first person and zoom in third person while OStim blocks it. 0 = off",
+            "Lets the zoom controls (mouse wheel) scroll out to third person and back during a scene, where OStim blocks them when Improved Camera is installed. Default on.",
+            &Settings::scrollZoom, true };
         // Accurate Penetration (PPA). These do nothing unless AccuratePenetration.dll is loaded.
         inline constexpr BoolDef ThrustEffect{ "PPA Integration", "bThrustEffect", "Thrust effect",
             "; Needs Accurate Penetration (PPA). Camera moves in and out with the thrust depth of the tracked actor. 0 = off",

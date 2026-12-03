@@ -21,8 +21,20 @@ namespace oic
         // A same-target jump this large in one frame is a teleport, such as OStim moving a scene.
         constexpr float TeleportDistance = 512.0f;
 
+        // Third-person zoom: used when the game doesn't have the INI setting. 1 is zoomed all the way out.
+        constexpr float DefaultMinZoom = -0.2f;
+        constexpr float DefaultZoomIncrement = 0.1f;
+        constexpr float MinZoomIncrement = 0.01f;
+        constexpr float MaxZoom = 1.0f;
+
         constexpr auto AnchorNode = "Camera3rd [Cam3]";
         constexpr auto AnchorFallbackNode = "NPC Head [Head]";
+
+        [[nodiscard]] float IniFloat(const char* a_name, float a_fallback)
+        {
+            const auto* setting = RE::GetINISetting(a_name);
+            return setting && setting->GetType() == RE::Setting::Type::kFloat ? setting->GetFloat() : a_fallback;
+        }
 
         [[nodiscard]] bool IsZero(const RE::NiPoint3& a_point)
         {
@@ -68,6 +80,27 @@ namespace oic
             _appliedState = nullptr;
             _appliedTranslation = nullptr;
         }
+        ApplyScroll(a_state);
+    }
+
+    void Camera::ApplyScroll(RE::TESCameraState* a_state)
+    {
+        // Taken in any state, so scrolling in free camera isn't saved up for later.
+        const int notches = _scrollNotches.exchange(0);
+        if (notches == 0 || a_state->id != RE::CameraState::kThirdPerson || !_track.sceneReady || _track.paused) {
+            return;
+        }
+        const auto settings = Config::Get();
+        if (!settings->enabled || !settings->scrollZoom) {
+            return;
+        }
+        auto* state = static_cast<RE::ThirdPersonState*>(a_state);
+        const float minZoom = IniFloat("fMinCurrentZoom:Camera", DefaultMinZoom);
+        const float increment = std::max(IniFloat("fMouseWheelZoomIncrement:Camera", DefaultZoomIncrement), MinZoomIncrement);
+        const float before = state->targetZoomOffset;
+        state->targetZoomOffset = core::ScrollZoom(before, notches, increment, minZoom, MaxZoom);
+        logger::debug("Camera: scroll {} zoom {:.3f} -> {:.3f} (min {:.3f}, step {:.3f})", notches, before, state->targetZoomOffset,
+            minZoom, increment);
     }
 
     void Camera::AfterStateUpdate(RE::TESCameraState* a_state, RE::NiPoint3& a_translation)

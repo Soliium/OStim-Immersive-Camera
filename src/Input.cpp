@@ -36,6 +36,44 @@ namespace oic::Input
             return key != core::UnboundKey && key <= core::MaxKeyboardKey ? std::optional{ key } : std::nullopt;
         }
 
+        // Notches for a zoom control going down while OStim blocks it: 1 out, -1 in, 0 for anything else.
+        // Matched by the bound key, since a blocked control has no usable event name. Reports nothing while
+        // the zoom controls work, so the game's own zoom is never doubled.
+        int BlockedZoom(const RE::InputEvent* a_event)
+        {
+            const auto device = a_event->GetDevice();
+            if (a_event->GetEventType() != RE::INPUT_EVENT_TYPE::kButton ||
+                (device != RE::INPUT_DEVICE::kMouse && device != RE::INPUT_DEVICE::kKeyboard)) {
+                return 0;
+            }
+            const auto* button = a_event->AsButtonEvent();
+            const auto* controls = RE::ControlMap::GetSingleton();
+            const auto* names = RE::UserEvents::GetSingleton();
+            if (!button || !button->IsDown() || !controls || !names) {
+                return 0;
+            }
+            if (controls->IsPOVSwitchControlsEnabled() || !controls->IsWheelZoomControlsEnabled()) {
+                return 0;
+            }
+            const auto key = button->GetIDCode();
+            if (key == RE::ControlMap::kInvalid) {
+                return 0;
+            }
+            if (key == controls->GetMappedKey(names->zoomOut, device)) {
+                return 1;
+            }
+            return key == controls->GetMappedKey(names->zoomIn, device) ? -1 : 0;
+        }
+
+        // Scrolling belongs to whatever shows a cursor, such as OStim's own menus.
+        bool CanScrollCamera()
+        {
+            const auto* camera = RE::PlayerCamera::GetSingleton();
+            auto* ui = RE::UI::GetSingleton();
+            return camera && camera->currentState && camera->currentState->id == RE::CameraState::kThirdPerson && ui &&
+                   !ui->IsMenuOpen(RE::CursorMenu::MENU_NAME) && !IsGameMenuOpen() && !Menu::IsBlockingWindowOpen();
+        }
+
         void OnToggle(const Settings& a_settings)
         {
             const bool enabled = !a_settings.enabled;
@@ -72,6 +110,12 @@ namespace oic::Input
                 }
                 const auto settings = Config::Get();
                 for (const auto* event = *a_event; event; event = event->next) {
+                    if (settings->enabled && settings->scrollZoom) {
+                        if (const int notches = BlockedZoom(event); notches != 0 && CanScrollCamera()) {
+                            Camera::Get().RequestScroll(notches);
+                            continue;
+                        }
+                    }
                     const auto key = KeyDown(event);
                     if (!key) {
                         continue;

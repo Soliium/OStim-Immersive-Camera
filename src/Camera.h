@@ -31,6 +31,9 @@ namespace oic
         void BeforeStateUpdate(RE::TESCameraState* a_state);
         void AfterStateUpdate(RE::TESCameraState* a_state, RE::NiPoint3& a_translation);
 
+        // From the input sink. Positive notches zoom out. Applied before the next third-person update.
+        void RequestScroll(int a_notches) { _scrollNotches.fetch_add(a_notches); }
+
     private:
         static constexpr std::int64_t UpdatingWindowMs = 1000;
 
@@ -54,6 +57,9 @@ namespace oic
             float thrustZoom{ 0.0f };               // 0 to 1, from core::ThrustZoom
         };
 
+        // OStim turns off the zoom controls during a scene when Improved Camera is installed. This moves the
+        // game's own zoom target instead, so the game (or SmoothCam) and Improved Camera do the rest.
+        void ApplyScroll(RE::TESCameraState* a_state);
         void Update(const Settings& a_settings, float a_deltaSeconds, bool a_longGap);
         void ProcessRequests(const Settings& a_settings);
         void PollScene(const Settings& a_settings, float a_deltaSeconds);
@@ -65,6 +71,7 @@ namespace oic
 
         std::atomic<bool> _cycleRequested{ false };
         std::atomic<bool> _resetRequested{ false };
+        std::atomic<int> _scrollNotches{ 0 };
         std::atomic<std::int64_t> _lastUpdateMs{ 0 };
 
         bool _loggedFirstUpdate{ false };
